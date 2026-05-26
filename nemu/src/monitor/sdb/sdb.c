@@ -18,9 +18,11 @@
 
 #include <isa.h>
 #include <cpu/cpu.h>
+#include <memory/vaddr.h>
 #include <readline/readline.h>
 #include <readline/history.h>
 #include "sdb.h"
+#include <utils.h>
 
 static int is_batch_mode = false;
 
@@ -165,6 +167,43 @@ static int cmd_info(char *args) {
 
 
 static int cmd_x(char *args) {
+  if (args == NULL) {
+    printf("Usage: x N EXPR\n");
+    return 0;
+  }
+
+  char *n_str = strtok(args, " ");
+  char *expr = strtok(NULL, " ");
+
+  if (n_str == NULL || expr == NULL) {
+    printf("Usage: x N EXPR\n");
+    return 0;
+  }
+
+  char *endptr;
+  long n = strtol(n_str, &endptr, 10);
+  if (*endptr != '\0' || n <= 0) {
+    printf("Error: invalid count '%s'\n", n_str);
+    return 0;
+  }
+
+  vaddr_t addr = strtoul(expr, &endptr, 0);
+  if (*endptr != '\0') {
+    printf("Error: invalid address '%s'\n", expr);
+    return 0;
+  }
+
+  for (long i = 0; i < n; i++) {
+    vaddr_t a = addr + i * 4;
+    if (i % 4 == 0) {
+      printf(ANSI_FMT("0x%08x", ANSI_FG_BLUE) ": ", a);
+    }
+    printf("0x%08x ", vaddr_read(a, 4));
+    if (i % 4 == 3 || i == n - 1) {
+      printf("\n");
+    }
+  }
+
   return 0;
 }
 

@@ -24,6 +24,29 @@ const char *regs[] = {
 };
 
 void isa_reg_display() {
+  // PC
+  printf(ANSI_FMT("PC", ANSI_BG_BLUE ANSI_FG_WHITE) "\t0x%08x\t%u\n", cpu.pc, cpu.pc);
+
+  for (int i = 0; i < ARRLEN(regs); i++) {
+    const char *name = regs[i];
+    const char *fg, *bg;
+
+    switch (i) {
+      case 0:                     fg = ANSI_FG_WHITE; bg = ANSI_BG_BLACK;  break; // $0
+      case 1:                     fg = ANSI_FG_WHITE; bg = ANSI_BG_RED;    break; // ra
+      case 2: case 8:             fg = ANSI_FG_WHITE; bg = ANSI_BG_GREEN;  break; // sp, s0
+      case 3: case 4:             fg = ANSI_FG_CYAN;  bg = "";             break; // gp, tp
+      case 5: case 6: case 7:
+      case 28: case 29: case 30: case 31:
+                                  fg = ANSI_FG_RED;   bg = "";             break; // t0-t6
+      case 10: case 11: case 12: case 13:
+      case 14: case 15: case 16: case 17:
+                                  fg = ANSI_FG_YELLOW; bg = "";            break; // a0-a7
+      default:                    fg = ANSI_FG_BLUE;  bg = "";             break; // s1-s11
+    }
+
+    printf("%s%s%-4s" ANSI_NONE "\t0x%08x\t%u\n", bg, fg, name, cpu.gpr[i], cpu.gpr[i]);
+  }
 }
 
 word_t isa_reg_str2val(const char *s, bool *success) {

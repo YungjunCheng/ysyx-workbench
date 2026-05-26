@@ -13,6 +13,9 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
+#include <limits.h>
+#include <errno.h>
+
 #include <isa.h>
 #include <cpu/cpu.h>
 #include <readline/readline.h>
@@ -42,18 +45,9 @@ static char* rl_gets() {
   return line_read;
 }
 
-static int cmd_c(char *args) {
-  cpu_exec(-1);
-  return 0;
-}
-
-
-static int cmd_q(char *args) {
-  nemu_state.state = NEMU_QUIT;
-  return -1;
-}
-
 static int cmd_help(char *args);
+static int cmd_c(char *args);
+static int cmd_q(char *args);
 static int cmd_si(char *args);
 static int cmd_info(char *args);
 static int cmd_x(char *args);
@@ -67,8 +61,14 @@ static struct {
   int (*handler) (char *);
 } cmd_table [] = {
   { "help", "Display information about all supported commands", cmd_help },
-  { "c", "Continue the execution of the program", cmd_c },
-  { "q", "Exit NEMU", cmd_q },
+  { "c",    "Resume the execution of the program", cmd_c },
+  { "q",    "Exit NEMU", cmd_q },
+  { "si",   "Execute N instructions one at a time (default 1) and pause after each instruction", cmd_si },
+  { "info", "Display the program's current status", cmd_info },
+  { "x",    "Display N consecutive 4-byte values starting from the address given by EXPR", cmd_x },
+  { "p",    "Evaluate the expression EXPR and print its value", cmd_p },
+  { "w",    "Set a watchpoint at the address specified by EXPR", cmd_w },
+  { "d",    "Delete a watchpoit with the given number N", cmd_d },
 
   /* TODO: Add more commands */
 
@@ -96,6 +96,87 @@ static int cmd_help(char *args) {
     }
     printf("Unknown command '%s'\n", arg);
   }
+  return 0;
+}
+
+static int cmd_c(char *args) {
+  cpu_exec(-1);
+  return 0;
+}
+
+
+static int cmd_q(char *args) {
+  nemu_state.state = NEMU_QUIT;
+  return -1;
+}
+
+static int cmd_si(char *args) {
+  char *arg = strtok(NULL , " ");
+  int steps = 1;  // default 1
+
+  if (arg) {
+    char *endptr;
+    errno = 0;
+    long val = strtol(arg, &endptr, 10);
+
+    if (errno != 0 || *endptr != '\0' || val <= 0 || val > INT_MAX) {
+      printf("Error: Invalid argument '%s'. Usage: si [N]\n", arg);
+        return 0;
+      }
+      steps = (int)val;
+    }
+
+    if (strtok(NULL, " ") != NULL) {
+        printf("Error: Extra argument. Usage: si [N]\n");
+        return 0;
+    }
+
+  cpu_exec(steps);
+  return 0;
+}
+
+static int cmd_info(char *args) {
+  char *arg = strtok(args, " ");
+
+  if (arg == NULL) {
+    printf("Error: missing subcommand. Usage: info w or info r\n");
+    return 0;
+  }
+
+  if (strtok(NULL, " ") != NULL) {
+    printf("Error: too many arguments. Usage: info w or info r\n");
+    return 0;
+  }
+
+  if (strcmp(arg, "r") == 0) {
+    isa_reg_display();
+    return 0;
+  }
+  else if (strcmp(arg, "w") == 0) {
+    return 0;
+  }
+  else {
+    printf("Error: invalid arguments '%s'. Please use w or r\n", arg);
+    return 0;
+  }
+
+  return 0;
+}
+
+
+static int cmd_x(char *args) {
+  return 0;
+}
+
+static int cmd_p(char *args) {
+  return 0;
+}
+
+static int cmd_w(char *args) {
+  return 0;
+}
+
+static int cmd_d(char *args) {
   return 0;
 }
 

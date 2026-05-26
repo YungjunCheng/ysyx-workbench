@@ -1,5 +1,5 @@
-STUID = ysyx_22040000
-STUNAME = 张三
+STUID = ysyx_25100259
+STUNAME = 程泳钧
 
 # DO NOT modify the following code!!!
 

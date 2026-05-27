@@ -50,15 +50,24 @@ void isa_reg_display() {
 }
 
 word_t isa_reg_str2val(const char *s, bool *success) {
+  const char *name = s;
+
+  // Strip '$' prefix if present
+  if (name[0] == '$') name++;
+
   // Check for PC
-  if (strcmp(s, "pc") == 0) {
+  if (strcmp(name, "pc") == 0) {
     *success = true;
     return cpu.pc;
   }
 
   // Check for general purpose registers
   for (int i = 0; i < ARRLEN(regs); i++) {
-    if (strcmp(s, regs[i]) == 0) {
+    const char *reg_name = regs[i];
+    // Strip '$' from register name if present (e.g., "$0")
+    if (reg_name[0] == '$') reg_name++;
+
+    if (strcmp(name, reg_name) == 0) {
       *success = true;
       return cpu.gpr[i];
     }

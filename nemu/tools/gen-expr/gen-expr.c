@@ -19,9 +19,11 @@
 #include <time.h>
 #include <assert.h>
 #include <string.h>
+#include <stdbool.h>
 
 // this should be enough
 static char buf[65536] = {};
+static int buf_pos = 0;
 static char code_buf[65536 + 128] = {}; // a little larger than `buf`
 static char *code_format =
 "#include <stdio.h>\n"
@@ -31,9 +33,13 @@ static char *code_format =
 "  return 0; "
 "}";
 
-static void gen_rand_expr() {
-  buf[0] = '\0';
-}
+#define MAX_DEPTH 15
+
+static void gen_rand_expr(int depth);
+static void gen_num();
+static void gen_rand_space();
+static void gen_rand_op();
+static void gen_rand_expr_wrapper();
 
 int main(int argc, char *argv[]) {
   int seed = time(0);
@@ -44,7 +50,7 @@ int main(int argc, char *argv[]) {
   }
   int i;
   for (i = 0; i < loop; i ++) {
-    gen_rand_expr();
+    gen_rand_expr_wrapper();
 
     sprintf(code_buf, code_format, buf);
 
@@ -59,11 +65,64 @@ int main(int argc, char *argv[]) {
     fp = popen("/tmp/.expr", "r");
     assert(fp != NULL);
 
-    int result;
-    ret = fscanf(fp, "%d", &result);
+    unsigned result;
+    ret = fscanf(fp, "%u", &result);
     pclose(fp);
 
-    printf("%u %s\n", result, buf);
+    printf("%u p %s\n", result, buf);
   }
   return 0;
+}
+
+static void gen_num() {
+  if (rand() % 2 == 0) {
+    buf_pos += sprintf(buf + buf_pos, "%u", rand() % 1000);  // decimal
+  } else {
+    buf_pos += sprintf(buf + buf_pos, "0x%x", rand() % 0xFFF);  // hex
+  }
+}
+
+static void gen_rand_space() {
+  int n = rand() % 4;
+  for (int i = 0; i < n; i++) {
+    buf[buf_pos++] = ' ';
+  }
+}
+
+static void gen_rand_op() {
+  const char ops[] = {'+', '-', '*', '/'};
+  gen_rand_space();
+  buf[buf_pos++] = ops[rand() % 4];
+  gen_rand_space();
+}
+
+static void gen_rand_expr(int depth) {
+  if (depth > MAX_DEPTH) {
+    gen_num();
+    return;
+  }
+
+  switch (rand() % 3) {
+    case 0:
+      gen_num();
+      break;
+    case 1:
+      gen_rand_space();
+      buf[buf_pos++] = '(';
+      gen_rand_expr(depth + 1);
+      buf[buf_pos++] = ')';
+      gen_rand_space();
+      break;
+    default:
+      gen_rand_expr(depth + 1);
+      gen_rand_op();
+      gen_rand_expr(depth + 1);
+      break;
+  }
+}
+
+static void gen_rand_expr_wrapper() {
+  buf_pos = 0;
+  gen_rand_expr(0);
+  buf[buf_pos] = '\0';
 }

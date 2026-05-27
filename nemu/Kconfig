@@ -151,6 +151,18 @@ config ITRACE_COND
   string "Only trace instructions when the condition is true"
   default "true"
 
+config IRINGBUF
+  depends on ITRACE
+  bool "Enable instruction ring buffer"
+  default y
+  help
+    Enable instruction ring buffer for debugging.
+    When an error occurs, the last N instructions will be displayed.
+
+config IRINGBUF_SIZE
+  depends on IRINGBUF
+  int "Instruction ring buffer size"
+  default 16
 
 config DIFFTEST
   depends on TARGET_NATIVE_ELF

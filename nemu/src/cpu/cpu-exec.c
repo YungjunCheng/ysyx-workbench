@@ -31,6 +31,39 @@ uint64_t g_nr_guest_inst = 0;
 static uint64_t g_timer = 0; // unit: us
 static bool g_print_step = false;
 
+#ifdef CONFIG_IRINGBUF
+#define IRINGBUF_SIZE 16
+typedef struct {
+  vaddr_t pc;
+  char line[128];
+  bool valid;
+} iring_ent_t;
+
+static iring_ent_t iring[IRINGBUF_SIZE];
+static int iring_head = 0;
+
+static inline void iring_buf_push(vaddr_t pc, const char *asmline) {
+  iring_ent_t *e = &iring[iring_head];
+  e->pc = pc;
+  if (asmline && *asmline) {
+    snprintf(e->line, sizeof(e->line), FMT_WORD ": %s", pc, asmline);
+  } else {
+    snprintf(e->line, sizeof(e->line), FMT_WORD ":", pc);
+  }
+  e->valid = true;
+  iring_head = (iring_head + 1) % IRINGBUF_SIZE;
+}
+
+static inline void iring_dump(vaddr_t fault_pc) {
+  for (int k = 0; k < IRINGBUF_SIZE; k++) {
+    int i = (iring_head + k) % IRINGBUF_SIZE;
+    if (!iring[i].valid) continue;
+    bool mark = (iring[i].pc == fault_pc);
+    printf("[iring] %s %s\n", mark ? "=>" : "  ", iring[i].line);
+  }
+}
+#endif
+
 void device_update();
 
 static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
@@ -75,6 +108,11 @@ static void exec_once(Decode *s, vaddr_t pc) {
   void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte);
   disassemble(p, s->logbuf + sizeof(s->logbuf) - p,
       MUXDEF(CONFIG_ISA_x86, s->snpc, s->pc), (uint8_t *)&s->isa.inst, ilen);
+
+#ifdef CONFIG_IRINGBUF
+  iring_buf_push(s->pc, p);
+#endif
+
 #endif
 }
 
@@ -101,6 +139,7 @@ static void statistic() {
 void assert_fail_msg() {
   isa_reg_display();
   statistic();
+  IFDEF(CONFIG_IRINGBUF, iring_dump(cpu.pc));
 }
 
 /* Simulate how the CPU works. */
@@ -129,6 +168,7 @@ void cpu_exec(uint64_t n) {
            (nemu_state.halt_ret == 0 ? ANSI_FMT("HIT GOOD TRAP", ANSI_FG_GREEN) :
             ANSI_FMT("HIT BAD TRAP", ANSI_FG_RED))),
           nemu_state.halt_pc);
+      IFDEF(CONFIG_IRINGBUF, iring_dump(nemu_state.halt_pc));
       // fall through
     case NEMU_QUIT: statistic();
   }

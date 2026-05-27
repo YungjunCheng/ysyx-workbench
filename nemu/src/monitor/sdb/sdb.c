@@ -22,6 +22,7 @@
 #include <readline/readline.h>
 #include <readline/history.h>
 #include "sdb.h"
+#include "expr.h"
 #include <utils.h>
 
 static int is_batch_mode = false;
@@ -208,6 +209,20 @@ static int cmd_x(char *args) {
 }
 
 static int cmd_p(char *args) {
+  if (args == NULL || *args == '\0') {
+    printf("Error: Missing expression. Usage: p EXPR\n");
+    return 0;
+  }
+
+  bool success = true;
+  word_t result = expr(args, &success);
+
+  if (success) {
+    printf("%u (0x%08x)\n", result, result);
+  } else {
+    printf("Error: Invalid expression '%s'\n", args);
+  }
+
   return 0;
 }
 

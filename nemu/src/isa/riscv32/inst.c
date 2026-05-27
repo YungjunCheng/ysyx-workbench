@@ -18,6 +18,7 @@
 #include <cpu/ifetch.h>
 #include <cpu/decode.h>
 #include <isa.h>
+#include <monitor/ftrace.h>
 
 #define R(i) gpr(i)
 #define Mr vaddr_read
@@ -160,6 +161,9 @@ static int decode_exec(Decode *s) {
   INSTPAT("??????? ????? ????? ??? ????? 11011 11", jal, J, {
     R(rd) = s->pc + 4;
     s->dnpc = s->pc + imm;
+    if (rd == 1 || rd == 5) {
+      ftrace_on_call(s->pc, s->dnpc);
+    }
   });
 
   // I-type (jalr)
@@ -167,6 +171,12 @@ static int decode_exec(Decode *s) {
     word_t t = (src1 + imm) & ~1;
     R(rd) = s->pc + 4;
     s->dnpc = t;
+    int rs1 = BITS(s->isa.inst, 19, 15);
+    if (rd == 0 && (rs1 == 1 || rs1 == 5) && imm == 0) {
+      ftrace_on_ret(s->pc);
+    } else if (rd == 1 || rd == 5) {
+      ftrace_on_call(s->pc, t);
+    }
   });
 
   // Fallback

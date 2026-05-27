@@ -17,8 +17,21 @@
 #include <cpu/difftest.h>
 #include "../local-include/reg.h"
 
+extern const char *regs[];
+
 bool isa_difftest_checkregs(CPU_state *ref_r, vaddr_t pc) {
-  return false;
+  for (int i = 0; i < ARRLEN(cpu.gpr); i++) {
+    if (cpu.gpr[i] != ref_r->gpr[i]) {
+      Log("difftest: reg %s mismatch: dut=0x%08x ref=0x%08x at pc=0x%08x",
+          regs[i], cpu.gpr[i], ref_r->gpr[i], pc);
+      return false;
+    }
+  }
+  if (cpu.pc != ref_r->pc) {
+    Log("difftest: pc mismatch: dut=0x%08x ref=0x%08x", cpu.pc, ref_r->pc);
+    return false;
+  }
+  return true;
 }
 
 void isa_difftest_attach() {

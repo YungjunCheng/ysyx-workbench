@@ -164,6 +164,22 @@ config IRINGBUF_SIZE
   int "Instruction ring buffer size"
   default 16
 
+config MTRACE
+  depends on TRACE
+  bool "Enable memory tracer"
+  default n
+  help
+    Enable memory access tracing.
+    This will log all memory read/write operations.
+
+config MTRACE_COND
+  depends on MTRACE
+  string "Only trace memory access when the condition is true"
+  default "true"
+  help
+    Conditional expression for mtrace.
+    Available variables: addr, len, data, is_write.
+
 config DIFFTEST
   depends on TARGET_NATIVE_ELF
   bool "Enable differential testing"

@@ -18,6 +18,26 @@
 #include <device/mmio.h>
 #include <isa.h>
 
+#ifdef CONFIG_MTRACE
+#ifndef MTRACE_COND
+#define MTRACE_COND true
+#endif
+
+static inline bool mtrace_check_cond(paddr_t addr, int len, word_t data, bool is_write) {
+  (void)addr; (void)len; (void)data; (void)is_write;
+  return MTRACE_COND;
+}
+
+static inline void mtrace_log(paddr_t addr, int len, word_t data, bool is_write) {
+  if (mtrace_check_cond(addr, len, data, is_write)) {
+    printf("[mtrace] %c pc=" FMT_WORD " addr=" FMT_PADDR " len=%d data=" FMT_WORD "\n",
+           is_write ? 'W' : 'R', cpu.pc, addr, len, data);
+    log_write("[mtrace] %c pc=" FMT_WORD " addr=" FMT_PADDR " len=%d data=" FMT_WORD "\n",
+           is_write ? 'W' : 'R', cpu.pc, addr, len, data);
+  }
+}
+#endif
+
 #if   defined(CONFIG_PMEM_MALLOC)
 static uint8_t *pmem = NULL;
 #else // CONFIG_PMEM_GARRAY
@@ -51,13 +71,23 @@ void init_mem() {
 }
 
 word_t paddr_read(paddr_t addr, int len) {
-  if (likely(in_pmem(addr))) return pmem_read(addr, len);
-  IFDEF(CONFIG_DEVICE, return mmio_read(addr, len));
-  out_of_bound(addr);
-  return 0;
+  word_t ret = 0;
+  if (likely(in_pmem(addr))) {
+    ret = pmem_read(addr, len);
+  } else {
+#ifdef CONFIG_DEVICE
+    ret = mmio_read(addr, len);
+#else
+    out_of_bound(addr);
+    return 0;
+#endif
+  }
+  IFDEF(CONFIG_MTRACE, mtrace_log(addr, len, ret, false));
+  return ret;
 }
 
 void paddr_write(paddr_t addr, int len, word_t data) {
+  IFDEF(CONFIG_MTRACE, mtrace_log(addr, len, data, true));
   if (likely(in_pmem(addr))) { pmem_write(addr, len, data); return; }
   IFDEF(CONFIG_DEVICE, mmio_write(addr, len, data); return);
   out_of_bound(addr);

@@ -23,6 +23,7 @@
 #include <readline/history.h>
 #include "sdb.h"
 #include "expr.h"
+#include "watchpoint.h"
 #include <utils.h>
 
 static int is_batch_mode = false;
@@ -156,6 +157,7 @@ static int cmd_info(char *args) {
     return 0;
   }
   else if (strcmp(arg, "w") == 0) {
+    list_watchpoint();
     return 0;
   }
   else {
@@ -227,10 +229,31 @@ static int cmd_p(char *args) {
 }
 
 static int cmd_w(char *args) {
+  if (args == NULL || *args == '\0') {
+    printf("Error: Missing expression. Usage: w EXPR\n");
+    return 0;
+  }
+
+  set_watchpoint(args);
   return 0;
 }
 
 static int cmd_d(char *args) {
+  if (args == NULL || *args == '\0') {
+    printf("Error: Missing watchpoint number. Usage: d N\n");
+    return 0;
+  }
+
+  char *endptr;
+  int NO = strtol(args, &endptr, 10);
+  if (*endptr != '\0' || NO < 0 || NO >= 32) {
+    printf("Error: Invalid watchpoint number '%s'\n", args);
+    return 0;
+  }
+
+  if (!delete_watchpoint(NO)) {
+    printf("Error: Watchpoint %d does not exist\n", NO);
+  }
   return 0;
 }
 

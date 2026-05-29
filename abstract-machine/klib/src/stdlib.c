@@ -34,7 +34,19 @@ void *malloc(size_t size) {
   // Therefore do not call panic() here, else it will yield a dead recursion:
   //   panic() -> putchar() -> (glibc) -> malloc() -> panic()
 #if !(defined(__ISA_NATIVE__) && defined(__NATIVE_USE_KLIB__))
-  panic("Not implemented");
+  static uintptr_t hbrk = 0;
+  if (hbrk == 0) {
+    hbrk = (uintptr_t)heap.start;
+  }
+  size = (size + 7) & ~7;  // align to 8 bytes
+  uintptr_t old = hbrk;
+  hbrk += size;
+  
+  // Check if we've exceeded the heap
+  if (hbrk > (uintptr_t)heap.end) {
+    return NULL;
+  }
+  return (void *)old;
 #endif
   return NULL;
 }

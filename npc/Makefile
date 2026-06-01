@@ -1,5 +1,7 @@
 TOPNAME ?= top
 
+# 并行构建
+MAKEFLAGS += -j$(shell nproc)
 
 # Always keep this include: root Makefile provides git_commit() macro.
 include ../Makefile

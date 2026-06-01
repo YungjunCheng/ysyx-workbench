@@ -1,5 +1,6 @@
 TOPNAME ?= top
 
+
 # Always keep this include: root Makefile provides git_commit() macro.
 include ../Makefile
 
@@ -79,4 +80,17 @@ clean:
 # 自动引入头文件依赖
 -include $(BUILD_DIR)/*.d
 
-.PHONY: all sim run wave clean
+help:
+	@echo "NPC Simulator Usage:"
+	@echo ""
+	@echo "Targets:"
+	@echo "  make sim     - Build and run simulation (default)"
+	@echo "  make wave    - Build and generate waveform"
+	@echo "  make clean   - Remove build directory"
+	@echo "  make help    - Show this help"
+	@echo ""
+	@echo "Variables:"
+	@echo "  IMG=<file>   - Load image file"
+	@echo "  ARGS=<args>  - Pass arguments to simulator"
+
+.PHONY: all sim run wave clean help

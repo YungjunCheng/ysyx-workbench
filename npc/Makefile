@@ -14,6 +14,9 @@ ifneq ($(CAPSTONE_INC),)
 endif
 VERILATOR_FLAGS += -LDFLAGS "-ldl"
 
+# 头文件依赖追踪
+VERILATOR_FLAGS += -CFLAGS "-MMD -MP"
+
 BUILD_DIR := $(NPC_HOME)/build
 
 # ---- 配置系统：config.mk → autoconf.h ----
@@ -72,5 +75,8 @@ wave: $(SIM_BIN)
 
 clean:
 	rm -rf $(BUILD_DIR)
+
+# 自动引入头文件依赖
+-include $(BUILD_DIR)/*.d
 
 .PHONY: all sim run wave clean

@@ -4,10 +4,9 @@ TOPNAME ?= top
 include ../Makefile
 
 VERILATOR ?= verilator
-VERILATOR_FLAGS ?= --cc --exe --build -Wall -Wno-fatal --trace
+VERILATOR_FLAGS ?= --cc --exe -Wall -Wno-fatal --trace
 
 NPC_HOME := $(abspath .)
-
 
 VERILATOR_FLAGS += -CFLAGS "-I$(NPC_HOME)/csrc/include"
 ifneq ($(CAPSTONE_INC),)
@@ -36,6 +35,16 @@ ARGS ?=
 
 .DEFAULT_GOAL := sim
 
+# Verilog → C++（只在 .v 改动时执行）
+VERILOG_GEN := $(BUILD_DIR)/V$(TOPNAME).cpp
+$(VERILOG_GEN): $(VSRCS) $(CSRCS) $(AUTOCONF_H)
+	@mkdir -p $(BUILD_DIR) $(CCACHE_DIR) $(CCACHE_TEMPDIR)
+	@echo "[VERILOG->C++] $(TOPNAME)"
+	$(VERILATOR) $(VERILATOR_FLAGS) \
+		--top-module $(TOPNAME) \
+		--Mdir $(BUILD_DIR) \
+		$(VSRCS) $(CSRCS)
+
 all: sim
 
 $(AUTOCONF_H): config.mk
@@ -45,12 +54,10 @@ ifneq ($(CAPSTONE_LIB),)
 	@echo '#define CAPSTONE_LIB "$(CAPSTONE_LIB)"' >> $@
 endif
 
-$(SIM_BIN): $(VSRCS) $(CSRCS) $(AUTOCONF_H)
-	@mkdir -p $(BUILD_DIR) $(CCACHE_DIR) $(CCACHE_TEMPDIR)
-	$(VERILATOR) $(VERILATOR_FLAGS) \
-		--top-module $(TOPNAME) \
-		--Mdir $(BUILD_DIR) \
-		$(VSRCS) $(CSRCS)
+# C++ → 可执行文件（只在 .cpp 改动时执行）
+$(SIM_BIN): $(VERILOG_GEN)
+	@echo "[C++->ELF] $(TOPNAME)"
+	$(MAKE) -C $(BUILD_DIR) -f V$(TOPNAME).mk
 
 sim: run
 

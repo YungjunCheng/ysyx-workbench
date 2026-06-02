@@ -3,6 +3,14 @@ TOPNAME ?= top
 # 并行构建
 MAKEFLAGS += -j$(shell nproc)
 
+# Verbose 模式
+V ?= 0
+ifeq ($(V),0)
+  Q = @
+else
+  Q =
+endif
+
 # Always keep this include: root Makefile provides git_commit() macro.
 include ../Makefile
 
@@ -44,9 +52,9 @@ ARGS ?=
 # Verilog → C++（只在 .v 改动时执行）
 VERILOG_GEN := $(BUILD_DIR)/V$(TOPNAME).cpp
 $(VERILOG_GEN): $(VSRCS) $(CSRCS) $(AUTOCONF_H)
-	@mkdir -p $(BUILD_DIR) $(CCACHE_DIR) $(CCACHE_TEMPDIR)
-	@echo "[VERILOG->C++] $(TOPNAME)"
-	$(VERILATOR) $(VERILATOR_FLAGS) \
+	$(Q)mkdir -p $(BUILD_DIR) $(CCACHE_DIR) $(CCACHE_TEMPDIR)
+	$(Q)echo "[VERILOG->C++] $(TOPNAME)"
+	$(Q)$(VERILATOR) $(VERILATOR_FLAGS) \
 		--top-module $(TOPNAME) \
 		--Mdir $(BUILD_DIR) \
 		$(VSRCS) $(CSRCS)
@@ -54,16 +62,16 @@ $(VERILOG_GEN): $(VSRCS) $(CSRCS) $(AUTOCONF_H)
 all: sim
 
 $(AUTOCONF_H): config.mk
-	@mkdir -p $(BUILD_DIR)
-	awk -f scripts/gen-autoconf.awk $< > $@
+	$(Q)mkdir -p $(BUILD_DIR)
+	$(Q)awk -f scripts/gen-autoconf.awk $< > $@
 ifneq ($(CAPSTONE_LIB),)
-	@echo '#define CAPSTONE_LIB "$(CAPSTONE_LIB)"' >> $@
+	$(Q)echo '#define CAPSTONE_LIB "$(CAPSTONE_LIB)"' >> $@
 endif
 
 # C++ → 可执行文件（只在 .cpp 改动时执行）
 $(SIM_BIN): $(VERILOG_GEN)
-	@echo "[C++->ELF] $(TOPNAME)"
-	$(MAKE) -C $(BUILD_DIR) -f V$(TOPNAME).mk
+	$(Q)echo "[C++->ELF] $(TOPNAME)"
+	$(Q)$(MAKE) -C $(BUILD_DIR) -f V$(TOPNAME).mk
 
 sim: run
 
@@ -94,5 +102,6 @@ help:
 	@echo "Variables:"
 	@echo "  IMG=<file>   - Load image file"
 	@echo "  ARGS=<args>  - Pass arguments to simulator"
+	@echo "  V=1          - Verbose output"
 
 .PHONY: all sim run wave clean help
